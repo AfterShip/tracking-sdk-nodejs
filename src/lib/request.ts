@@ -16,7 +16,7 @@ export const DEFAULT_MAX_RETRY = 3;
 export const MAX_MAX_RETRY = 10;
 export const MIN_MAX_RETRY = 0;
 export const DEFAULT_USER_AGENT =
-  "tracking-sdk-nodejs/17.0.0 (https://www.aftership.com) axios/1.7.2";
+  "tracking-sdk-nodejs/17.0.1 (https://www.aftership.com) axios/1.7.2";
 
 type ResponseData = {
   meta: {
@@ -47,30 +47,30 @@ export interface RequestOptions {
 }
 
 export class Request {
-  private readonly options: RequestOptions;
+  readonly #options: RequestOptions;
 
   private readonly DELAY_BASE = 3000;
 
   constructor(options: RequestOptions) {
-    this.options = options;
+    this.#options = options;
   }
 
   private getHeaders(config: RequestConfig): { [key: string]: any } {
     const content_type = "application/json";
     const headers: { [key: string]: any } = {
-      "as-api-key": this.options.api_key,
+      "as-api-key": this.#options.api_key,
       "Content-Type": content_type,
-      "User-Agent": this.options.user_agent || DEFAULT_USER_AGENT,
+      "User-Agent": this.#options.user_agent || DEFAULT_USER_AGENT,
       "aftership-client": DEFAULT_USER_AGENT,
       ...config.headers,
     };
 
     if (
-      this.options.auth_type === AuthType.AES ||
-      this.options.auth_type === AuthType.RSA
+      this.#options.auth_type === AuthType.AES ||
+      this.#options.auth_type === AuthType.RSA
     ) {
       const header_keys =
-        this.options.auth_type === AuthType.AES
+        this.#options.auth_type === AuthType.AES
           ? "as-signature-hmac-sha256"
           : "as-signature-rsa-sha256";
       const date_now = new Date().toUTCString();
@@ -80,9 +80,9 @@ export class Request {
         body: JSON.stringify(config.body),
         content_type,
         query: config.query,
-        auth_type: this.options.auth_type,
+        auth_type: this.#options.auth_type,
         date: date_now,
-        private_key: this.options.api_secret,
+        private_key: this.#options.api_secret,
         headers,
       });
       headers["date"] = date_now;
@@ -122,7 +122,7 @@ export class Request {
       const response = await axios<T>(requestConfig);
       return response;
     } catch (error: any) {
-      if (this.shouldRetry(error) && retry < this.options.max_retry) {
+      if (this.shouldRetry(error) && retry < this.#options.max_retry) {
         await this.delayWithJitter(retry);
         retry++;
         return this.withRetry(requestConfig, retry);
@@ -140,10 +140,10 @@ export class Request {
         headers,
         params: config.query,
         validateStatus: (status) => status >= 200 && status < 300,
-        baseURL: this.options.domain,
+        baseURL: this.#options.domain,
         data: config.body,
-        timeout: this.options.timeout,
-        proxy: this.options.proxy,
+        timeout: this.#options.timeout,
+        proxy: this.#options.proxy,
       };
 
       // Use custom paramsSerializer to match signature calculation encoding (RFC 3986)
